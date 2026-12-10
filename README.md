@@ -55,4 +55,4 @@ c print      # Print speed of light without popping
 
 * **Operators:** `+`, `-`, `*`, `/`, `^`
 * **Functions:** `sin`, `cos`, `tan`, `sqrt`
-* **Keywords:** `print` (prints top of stack)
+* **Keywords:** `print`, `.` (prints top of stack)
