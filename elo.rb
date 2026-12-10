@@ -1,6 +1,5 @@
 #!/usr/bin/env ruby
 # elo.rb — Elo v4 compiler (3 passes, 5 arrays, 3 functions)
-# author: joshuahamil7
 #
 # Commands:
 #   ruby elo.rb run     INPUT           # elo/ir/asm → bin → execute
@@ -1413,22 +1412,23 @@ module Elo
   # CLI + REPL
   # ═══════════════════════════════════════════════════════════════════
   def self.run_cli(argv)
-    if argv.empty?
-      $stderr.puts "usage: elo.rb <cmd> <input> [flags]"
-      $stderr.puts "  run      INPUT      # elo/ir/asm → bin → execute"
-      $stderr.puts "  compile  INPUT      # → .asm"
-      $stderr.puts "  ir       INPUT      # → .ir"
-      $stderr.puts "  bin      INPUT      # → binary"
-      $stderr.puts "  eval     \"SOURCE\"   # eval source string"
-      $stderr.puts "  repl                # interactive"
-      $stderr.puts "flags: --from elo|ir|asm  --to asm|ir|bin|run  --mac/--linux  -o FILE  -"
-      exit 1
-    end
-
     from = nil; to = nil; target = nil; output = nil; args = []
     i = 0
     while i < argv.size
       case argv[i]
+      when "-h", "--help"
+        puts "usage: elo [cmd|source|file] [input] [flags]"
+        puts "  (no args)           # interactive repl"
+        puts "  \"SOURCE\"            # eval source string directly"
+        puts "  FILE                # elo/ir/asm → bin → execute"
+        puts "  run      INPUT      # elo/ir/asm → bin → execute"
+        puts "  compile  INPUT      # → .asm"
+        puts "  ir       INPUT      # → .ir"
+        puts "  bin      INPUT      # → binary"
+        puts "  eval     \"SOURCE\"   # eval source string"
+        puts "  repl                # interactive"
+        puts "flags: --from elo|ir|asm  --to asm|ir|bin|run  --mac/--linux  -o FILE  -"
+        exit 0
       when "--mac"   then target = :mac
       when "--linux" then target = :linux
       when "--from"  then i += 1; from = argv[i].to_sym
@@ -1437,6 +1437,11 @@ module Elo
       else args << argv[i]
       end
       i += 1
+    end
+
+    if args.empty?
+      repl(target: target || Driver.detect_target)
+      return
     end
 
     cmd = args[0]
@@ -1462,10 +1467,19 @@ module Elo
       when "repl"
         repl(target: target || Driver.detect_target)
       else
-        raise "unknown command: #{cmd}" unless to
-        input ||= "-"
-        Driver.pipeline(input, from: from, to: to,
-                        output: output, target: target || Driver.detect_target)
+        if to
+          src_input = %w[run compile ir bin assemble].include?(cmd) ? (input || "-") : (cmd || "-")
+          Driver.pipeline(src_input, from: from, to: to,
+                          output: output, target: target || Driver.detect_target)
+        elsif cmd == "-" || File.exist?(cmd)
+          Driver.pipeline(cmd, from: from, to: :run,
+                          output: output, target: target || Driver.detect_target)
+        else
+          r = Driver.run_source(args.join(" "), target: target || Driver.detect_target)
+          print r[:out]
+          $stderr.print r[:err]
+          exit(r[:ok] ? 0 : 1)
+        end
       end
     rescue => e
       warn "error: #{e.message}"
