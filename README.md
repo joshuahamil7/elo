@@ -1,8 +1,8 @@
 # elo
 
-**elo** is a simple math and physics REPL using RPN (Reverse Polish Notation), inspired by HP calculators.
+**elo** is a fast, stack-based math and physics language.
 
-## Quick Setup & Install
+## Install
 
 ```bash
 curl -s https://raw.githubusercontent.com/joshuahamil7/elo/main/elo_install.rb | ruby
@@ -10,27 +10,10 @@ curl -s https://raw.githubusercontent.com/joshuahamil7/elo/main/elo_install.rb |
 
 ## Usage
 
-Start the interactive REPL:
-
 ```bash
-ruby elo/elo.rb
-$ elo eval "1 1 + ."
-$ elo "1 1 + ."
-$ elo
-. 1 1 + . ; 2
-```
-
-Or evaluate a single expression from the command line:
-
-```bash
-ruby elo/elo.rb -e "5 3 +"
-```
-
-### REPL Commands
-
-```text
-help         # Show help
-quit         # Exit REPL
+elo               # Start interactive REPL
+elo "5 3 + ."     # Evaluate expression
+elo program.elo   # Run script file
 ```
 
 ## Examples
