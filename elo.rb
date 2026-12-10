@@ -139,7 +139,7 @@ module Elo
   TOK = Struct.new(:type, :text, :val, :line)
 
   class Lexer
-    SYMS = %w[<=? >=? ==? !=? <? >? <= >= == != := : { } | ? @ ! & = ; , [ ] ( ) -- -> + - * / ^ < >]
+    SYMS = %w[<= >= == != := : { } | ? @ ! & = ; , [ ] ( ) -- -> + - * / ^ < >]
     SYMS.sort_by! { |s| -s.length }
 
     def initialize(src); @src, @pos, @line, @toks = src, 0, 1, []; end
@@ -226,12 +226,12 @@ module Elo
       SYMS.each do |sym|
         next unless @src[@pos, sym.length] == sym
         type = case sym
-               when '<?', '<'   then :cmp_lt
-               when '<=?', '<=' then :cmp_le
-               when '>?', '>'   then :cmp_gt
-               when '>=?', '>=' then :cmp_ge
-               when '==?'       then :cmp_eq
-               when '!=?'       then :cmp_ne
+               when '<'  then :cmp_lt
+               when '<=' then :cmp_le
+               when '>'  then :cmp_gt
+               when '>=' then :cmp_ge
+               when '==' then :cmp_eq
+               when '!=' then :cmp_ne
                else :sym
                end
         @toks << TOK.new(type, sym, nil, @line)
@@ -243,7 +243,7 @@ module Elo
   end
 
   # ═══════════════════════════════════════════════════════════════════
-  # OPCODE TABLE (constant)
+  # OPCODE TABLE
   # ═══════════════════════════════════════════════════════════════════
   OPCODES = {
     "+"    => { arity: 2, effect: :add,    emit: :add },
@@ -274,12 +274,6 @@ module Elo
     ">="   => { arity: 2, effect: :cmp,    emit: :cmp_ge },
     "=="   => { arity: 2, effect: :cmp,    emit: :cmp_eq },
     "!="   => { arity: 2, effect: :cmp,    emit: :cmp_ne },
-    "<?"   => { arity: 2, effect: :cmp,    emit: :cmp_lt },
-    "<=?"  => { arity: 2, effect: :cmp,    emit: :cmp_le },
-    ">?"   => { arity: 2, effect: :cmp,    emit: :cmp_gt },
-    ">=?"  => { arity: 2, effect: :cmp,    emit: :cmp_ge },
-    "==?"  => { arity: 2, effect: :cmp,    emit: :cmp_eq },
-    "!=?"  => { arity: 2, effect: :cmp,    emit: :cmp_ne },
     "."    => { arity: 1, effect: :print,  emit: :print },
     "?"    => { arity: 1, effect: :guard,  emit: :guard },
     "@"    => { arity: 1, effect: :deref,  emit: :deref },
@@ -464,7 +458,7 @@ module Elo
       @cat.emit(:push_str, arg: sidx, sp: sp)
     end
 
-    # FIX: only consume `/` or `*` as unit separator if next token is also a unit
+    # Only consume `/` or `*` as a unit separator if the NEXT token is also a unit
     def consume_units
       dims = [0]*7; scale = 1.0; consumed = 0; sign = 1
       while @i + consumed < @toks.size
@@ -477,7 +471,6 @@ module Elo
         scale *= ud[:scale] ** sign
         consumed += 1
 
-        # optional exponent: m^2, m^(1/2)
         if @i + consumed < @toks.size &&
            @toks[@i + consumed].type == :sym &&
            @toks[@i + consumed].text == "^"
@@ -488,7 +481,6 @@ module Elo
           scale *= ud[:scale] ** (sign * (pow - 1))
         end
 
-        # separator: only if next token is ALSO a unit
         if @i + consumed < @toks.size &&
            @toks[@i + consumed].type == :sym &&
            %w[/ *].include?(@toks[@i + consumed].text)
@@ -617,6 +609,9 @@ module Elo
           fmt = @cat.add_fmt(s.dims, s.scale)
           @cat.emit(:print_num, arg: fmt, sp: sp)
         end
+      elsif spec[:effect] == :guard
+        raise "?: outside block (no enclosing { } or loop)" if @fail.empty?
+        @cat.emit(:guard, arg: @fail.last, sp: sp)
       else
         @cat.emit(spec[:emit], arg: 0, sp: sp)
       end
@@ -653,7 +648,9 @@ module Elo
         [Shape.scalar]
       when :cmp then [Shape.scalar]
       when :print then []
-      when :guard then []
+      when :guard
+        raise "?: flag must be dimensionless, got #{ins[0].dims.inspect}" unless ins[0].dims.all?(&:zero?)
+        []
       when :deref then [Shape.scalar]
       when :store then []
       when :mem_alloc
@@ -1072,6 +1069,7 @@ module Elo
         "  cvtsi2sd xmm0, eax\n" +
         "  movsd [rel elo_stack + #{(sp-2)*8}], xmm0"
       when OP_GUARD
+        raise "internal: OP_GUARD needs a String label, got #{arg.inspect}" unless arg.is_a?(String)
         "  movsd xmm0, [rel elo_stack + #{(sp-1)*8}]\n" +
         "  xorpd xmm1, xmm1\n" +
         "  ucomisd xmm0, xmm1\n" +
@@ -1184,7 +1182,7 @@ module Elo
         out << "  pf#{i}: db \"#{fmt_str(f[:dims], f[:scale])}\", 10, 0"
       end
       out << "  sfmt: db \"%s\", 10, 0"
-      out << "  sf_empty: db 0"           # FIX: emit here, not trailing block
+      out << "  sf_empty: db 0"
       out << ""
       out << "section .bss"
       out << "  elo_vars:  resq #{[@cat.nvars, 1].max}"
@@ -1230,7 +1228,7 @@ module Elo
   end
 
   # ═══════════════════════════════════════════════════════════════════
-  # FORMATS — input detection
+  # FORMATS
   # ═══════════════════════════════════════════════════════════════════
   module Formats
     module_function
@@ -1257,7 +1255,7 @@ module Elo
   end
 
   # ═══════════════════════════════════════════════════════════════════
-  # DRIVER — pipeline router
+  # DRIVER
   # ═══════════════════════════════════════════════════════════════════
   module Driver
     module_function
@@ -1273,11 +1271,9 @@ module Elo
       end
     end
 
-    # Multi-stage pipeline: any format → any format
     def pipeline(input, from: nil, to: :run, output: nil, target: nil)
       target ||= detect_target
 
-      # Read input once
       if input == "-"
         raw = $stdin.read
         input_name = "<stdin>"
@@ -1288,7 +1284,6 @@ module Elo
         from ||= Formats.detect(input)
       end
 
-      # ── Input stage ──
       if from == :ir
         raise "cannot read IR from stdin" if input == "-"
         cat = Catalog.new
@@ -1299,7 +1294,6 @@ module Elo
         when :elo
           cat = Parser.new.parse_source(src, path: input_name)
         when :asm
-          # asm → bin/run skips IR
           if %i[bin run].include?(to)
             return assemble_asm(src, output, target, run: to == :run)
           else
@@ -1310,7 +1304,6 @@ module Elo
         end
       end
 
-      # ── Output stage ──
       case to
       when :ir
         output ||= (input == "-" ? "out.ir" : input.sub(/\.\w+$/, ".ir"))
@@ -1336,7 +1329,6 @@ module Elo
       end
     end
 
-    # Assemble + link; optionally run
     def assemble_asm(asm_or_path, output, target, run: false)
       using_temp = !(asm_or_path.is_a?(String) &&
                      File.exist?(asm_or_path) &&
@@ -1387,7 +1379,6 @@ module Elo
       end
     end
 
-    # REPL helper — compile + run, return {out:, err:, ok:}
     def run_source(src, target: nil, path: "<repl>")
       target ||= detect_target
       cat = Parser.new.parse_source(src, path: path)
