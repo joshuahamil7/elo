@@ -6,7 +6,7 @@
 
 ```bash
 cd ~/projects
-curl -s https://raw.githubusercontent.com/joshuahamil7/elo/main/elo_init.rb | ruby
+curl -s https://raw.githubusercontent.com/joshuahamil7/elo/main/elo_install.rb | ruby
 ```
 
 ## Usage
@@ -15,6 +15,10 @@ Start the interactive REPL:
 
 ```bash
 ruby elo/elo.rb
+$ elo eval "1 1 + ."
+$ elo "1 1 + ."
+$ elo
+. 1 1 + . ; 2
 ```
 
 Or evaluate a single expression from the command line:
