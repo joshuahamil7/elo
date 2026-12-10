@@ -5,7 +5,6 @@
 ## Quick Setup & Install
 
 ```bash
-cd ~/projects
 curl -s https://raw.githubusercontent.com/joshuahamil7/elo/main/elo_install.rb | ruby
 ```
 
