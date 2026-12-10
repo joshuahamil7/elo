@@ -1,31 +1,72 @@
 # elo
-elo is a math physics repl using RPN — HP
 
-## REPL
-help         # Show help
-quit         # Exit REPL
-
-5 3 +        # 5 + 3 = 8
-5 3 2 * +    # 5 + (3 * 2) = 11
-
+**elo** is a simple math and physics REPL using RPN (Reverse Polish Notation), inspired by HP calculators.
 
 ## Quick Setup & Install
+
+```bash
 cd ~/projects
 curl -s https://raw.githubusercontent.com/joshuahamil7/elo/main/elo_init.rb | ruby
+```
+
+## Usage
+
+Start the interactive REPL:
+
+```bash
+ruby elo/elo.rb
+```
+
+Or evaluate a single expression from the command line:
+
+```bash
+ruby elo/elo.rb -e "5 3 +"
+```
+
+### REPL Commands
+
+```text
+help         # Show help
+quit         # Exit REPL
+```
 
 ## Examples
 
-### Simple math
-pi 2 / cos        # cos(π/2) = 0
-16 sqrt           # √16 = 4
+### Arithmetic
 
-### Physics
-5 9.8 *           # F = m*a (5kg * g)
-c print           # Speed of light
+```text
+5 3 +        # 5 + 3 = 8
+5 3 2 * +    # 5 + (3 * 2) = 11
+2 3 ^        # 2^3 = 8
+```
 
-### Constants
-pi         # 3.14159
-e          # 2.71828
-c          # 299792458 (speed of light)
-g          # 9.80665 (gravity)
-G          # 6.67430e-11 (gravitational constant)
+### Math Functions
+
+```text
+pi 2 / sin   # sin(π/2) = 1.0
+pi 2 / cos   # cos(π/2) = 0.0
+16 sqrt      # √16 = 4.0
+```
+
+### Physics & Constants
+
+```text
+5 9.8 *      # F = m * a (5 kg * 9.8 m/s²)
+c print      # Print speed of light without popping
+```
+
+### Built-in Constants
+
+| Constant | Value | Description |
+| :--- | :--- | :--- |
+| `pi` | `3.14159...` | Pi |
+| `e` | `2.71828...` | Euler's number |
+| `c` | `299792458` | Speed of light (m/s) |
+| `g` | `9.80665` | Standard gravity (m/s²) |
+| `G` | `6.67430e-11` | Gravitational constant |
+
+### Operators & Keywords
+
+* **Operators:** `+`, `-`, `*`, `/`, `^`
+* **Functions:** `sin`, `cos`, `tan`, `sqrt`
+* **Keywords:** `print` (prints top of stack)
